@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<title>⚠️ Scan thực phẩm</title>
+<script src="https://unpkg.com/html5-qrcode"></script>
+<style>
+body {
+    background: #0f172a;
+    color: white;
+    text-align: center;
+    font-family: Arial;
+}
+#reader {
+    width: 300px;
+    margin: auto;
+}
+.result {
+    margin-top: 20px;
+    font-size: 18px;
+}
+.good { color: #22c55e; }
+.bad { color: #ef4444; }
+</style>
+</head>
+
+<body>
+
+<h2>📷 Quét thực phẩm</h2>
+
+<div id="reader"></div>
+
+<div class="result" id="result">Chưa có dữ liệu</div>
+
+<script>
+const bad = ["sugar", "aspartame", "msg", "sodium", "color", "preservative"];
+
+function analyze(text) {
+    text = text.toLowerCase();
+    let res = "";
+
+    bad.forEach(i => {
+        if (text.includes(i)) {
+            res += "⚠️ " + i + "<br>";
+        }
+    });
+
+    if (res === "") {
+        res = "<span class='good'>✅ Tạm ổn</span>";
+    }
+
+    return res;
+}
+
+function onScanSuccess(decodedText) {
+    document.getElementById("result").innerHTML = "🔍 Đang tải...";
+
+    fetch(`https://world.openfoodfacts.org/api/v0/product/${decodedText}.json`)
+    .then(res => res.json())
+    .then(data => {
+        if (data.status === 1) {
+            let p = data.product;
+            let name = p.product_name || "Không rõ";
+            let ing = p.ingredients_text || "";
+
+            let result = analyze(ing);
+
+            document.getElementById("result").innerHTML =
+                `<b>${name}</b><br>${result}`;
+        } else {
+            document.getElementById("result").innerHTML = "❌ Không tìm thấy";
+        }
+    });
+}
+
+new Html5QrcodeScanner("reader", { fps: 10, qrbox: 250 })
+.render(onScanSuccess);
+</script>
+
+</body>
+</html>
